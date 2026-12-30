@@ -1,7 +1,7 @@
 <p align="center">
   <img src="./docs/assets/logo.png" 
        alt="BuildPrice Logo" 
-       width="280">
+       width="100%">
 </p>
 
 <h1 align="center">BuildPrice</h1>
