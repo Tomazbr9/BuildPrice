@@ -7,7 +7,10 @@ import com.tomazbr9.buildprice.budget.application.dto.BudgetResult;
 import com.tomazbr9.buildprice.budget.application.dto.BudgetStructureResult;
 import com.tomazbr9.buildprice.budget.application.port.in.*;
 import com.tomazbr9.buildprice.budget.presentation.request.*;
+import com.tomazbr9.buildprice.shared.exception.ApiError;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -17,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @Tag(name = "Orçamentos")
@@ -26,6 +30,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BudgetController {
 
+    private final ListBudgetsByProjectUseCase listBudgetsByProjectUseCase;
     private final GetBudgetStructureUseCase getBudgetStructureUseCase;
     private final CreateBudgetUseCase createBudgetUseCase;
     private final CreateBudgetGroupUseCase createBudgetGroupUseCase;
@@ -36,6 +41,21 @@ public class BudgetController {
     private final UpdateBudgetBdiUseCase updateBudgetBdiUseCase;
     private final CompleteBudgetUseCase completeBudgetUseCase;
     private final ReopenBudgetUseCase reopenBudgetUseCase;
+
+    @Operation(
+            operationId = "listBudgetsByProject",
+            summary = "Listar orçamentos de um projeto",
+            description = "Inclui rascunhos e orçamentos concluídos. Retorna uma lista vazia se o projeto não tiver orçamentos."
+    )
+    @ApiResponse(responseCode = "200", description = "Orçamentos do projeto", useReturnTypeSchema = true)
+    @ApiResponse(responseCode = "400", description = "projectId ausente ou inválido", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Autenticação necessária", content = @Content)
+    @ApiResponse(responseCode = "404", description = "Projeto inexistente ou de outro usuário",
+            content = @Content(schema = @Schema(implementation = ApiError.class)))
+    @GetMapping
+    public ResponseEntity<List<BudgetResult>> listByProject(@RequestParam UUID projectId) {
+        return ResponseEntity.ok(listBudgetsByProjectUseCase.execute(projectId));
+    }
 
     @Operation(operationId = "getBudgetStructure", summary = "Consultar estrutura, itens e totais do orçamento")
     @GetMapping("/{budgetId}")

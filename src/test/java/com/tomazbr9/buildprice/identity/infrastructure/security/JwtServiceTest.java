@@ -1,5 +1,7 @@
 package com.tomazbr9.buildprice.identity.infrastructure.security;
 
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.io.Encoders;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -72,12 +74,17 @@ class JwtServiceTest {
                 "USER"
         );
 
-        String tamperedToken =
-                token.substring(0, token.length() - 1) + "X";
+        assertTrue(jwtService.validateToken(token));
 
-        assertFalse(
-                jwtService.validateToken(tamperedToken)
-        );
+        // Alterar só o último caractere Base64URL pode preservar os bytes da assinatura.
+        int signatureStart = token.lastIndexOf('.') + 1;
+        byte[] signature = Decoders.BASE64URL.decode(token.substring(signatureStart));
+        signature[0] ^= 1;
+
+        String tamperedToken = token.substring(0, signatureStart)
+                + Encoders.BASE64URL.encode(signature);
+
+        assertFalse(jwtService.validateToken(tamperedToken));
     }
 
     @Test

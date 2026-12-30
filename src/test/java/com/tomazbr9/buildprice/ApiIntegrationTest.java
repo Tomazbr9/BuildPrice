@@ -7,6 +7,7 @@ import com.tomazbr9.buildprice.budget.application.port.in.CreateBudgetGroupUseCa
 import com.tomazbr9.buildprice.budget.application.port.in.CreateBudgetUseCase;
 import com.tomazbr9.buildprice.budget.application.port.in.DeleteBudgetItemUseCase;
 import com.tomazbr9.buildprice.budget.application.port.in.GetBudgetStructureUseCase;
+import com.tomazbr9.buildprice.budget.application.port.in.ListBudgetsByProjectUseCase;
 import com.tomazbr9.buildprice.budget.application.port.in.ReopenBudgetUseCase;
 import com.tomazbr9.buildprice.budget.application.port.in.UpdateBudgetBdiUseCase;
 import com.tomazbr9.buildprice.budget.application.port.in.UpdateBudgetItemQuantityUseCase;
@@ -89,6 +90,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         GetItemByCodeUseCase.class,
         GetProjectByIdUseCase.class,
         ImportSinapiUseCase.class,
+        ListBudgetsByProjectUseCase.class,
         ListClientsUseCase.class,
         ListProjectsUseCase.class,
         ListSinapiTableVersionsUseCase.class,
@@ -116,6 +118,8 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.paths['/api/auth/login'].post.security").doesNotExist())
                 .andExpect(jsonPath("$.paths['/api/v1/projects'].get.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/api/v1/budgets'].get.parameters[0].required").value(true))
+                .andExpect(jsonPath("$.paths['/api/v1/budgets'].get.responses['200'].content['application/json'].schema.type").value("array"))
                 .andExpect(jsonPath("$.paths['/api/v1/projects'].post.responses['201']").exists())
                 .andExpect(jsonPath("$.paths['/api/v1/reports/budgets/{budgetId}/export/pdf'].get.responses['200'].content['application/pdf']").exists());
         mvc.perform(get("/v3/api-docs.yaml")).andExpect(status().isOk());
