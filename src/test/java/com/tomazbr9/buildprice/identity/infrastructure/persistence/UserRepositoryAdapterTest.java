@@ -67,7 +67,7 @@ class UserRepositoryAdapterTest {
 
         assertEquals(userId, found.getId());
         assertEquals("Bruno", found.getName());
-        assertEquals("bruno@email.com", found.getEmail());
+        assertEquals(Email.of("bruno@email.com"), found.getEmail());
         assertEquals("hashed-password", found.getPasswordHash());
         assertEquals(UserRole.USER, found.getRole());
     }
@@ -93,7 +93,7 @@ class UserRepositoryAdapterTest {
 
         assertEquals(user.getId(), found.getId());
         assertEquals("Bruno", found.getName());
-        assertEquals("bruno@email.com", found.getEmail());
+        assertEquals(Email.of("bruno@email.com"), found.getEmail());
         assertEquals(UserRole.USER, found.getRole());
     }
 

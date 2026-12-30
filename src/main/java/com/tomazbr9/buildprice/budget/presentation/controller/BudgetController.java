@@ -7,6 +7,10 @@ import com.tomazbr9.buildprice.budget.application.dto.BudgetResult;
 import com.tomazbr9.buildprice.budget.application.dto.BudgetStructureResult;
 import com.tomazbr9.buildprice.budget.application.port.in.*;
 import com.tomazbr9.buildprice.budget.presentation.request.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,6 +19,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
+@Tag(name = "Orçamentos")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/budgets")
 @RequiredArgsConstructor
@@ -31,6 +37,7 @@ public class BudgetController {
     private final CompleteBudgetUseCase completeBudgetUseCase;
     private final ReopenBudgetUseCase reopenBudgetUseCase;
 
+    @Operation(operationId = "getBudgetStructure", summary = "Consultar estrutura, itens e totais do orçamento")
     @GetMapping("/{budgetId}")
     public ResponseEntity<BudgetStructureResult> getBudgetStructure(
             @PathVariable UUID budgetId
@@ -44,6 +51,8 @@ public class BudgetController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(operationId = "createBudget", summary = "Criar orçamento com uma versão SINAPI")
+    @ApiResponse(responseCode = "201", description = "Criado com sucesso", useReturnTypeSchema = true)
     @PostMapping
     public ResponseEntity<BudgetResult> create(
             @Valid @RequestBody CreateBudgetRequest request
@@ -63,6 +72,8 @@ public class BudgetController {
                 .body(result);
     }
 
+    @Operation(operationId = "createGroup", summary = "Criar grupo ou subgrupo")
+    @ApiResponse(responseCode = "201", description = "Criado com sucesso", useReturnTypeSchema = true)
     @PostMapping("/{budgetId}/groups")
     public ResponseEntity<BudgetGroupResult> createGroup(
             @PathVariable UUID budgetId,
@@ -85,6 +96,8 @@ public class BudgetController {
                 .body(result);
     }
 
+    @Operation(operationId = "addSinapiItem", summary = "Adicionar composição SINAPI ao grupo")
+    @ApiResponse(responseCode = "201", description = "Criado com sucesso", useReturnTypeSchema = true)
     @PostMapping("/groups/{groupId}/items/sinapi")
     public ResponseEntity<BudgetItemResult> addSinapiItem(
             @PathVariable UUID groupId,
@@ -106,6 +119,8 @@ public class BudgetController {
                 .body(result);
     }
 
+    @Operation(operationId = "addManualItem", summary = "Adicionar item manual ao grupo")
+    @ApiResponse(responseCode = "201", description = "Criado com sucesso", useReturnTypeSchema = true)
     @PostMapping("/groups/{groupId}/items/manual")
     public ResponseEntity<BudgetItemResult> addManualItem(
             @PathVariable UUID groupId,
@@ -129,6 +144,7 @@ public class BudgetController {
                 .body(result);
     }
 
+    @Operation(operationId = "updateItemQuantity", summary = "Alterar quantidade do item")
     @PatchMapping("/items/{itemId}/quantity")
     public ResponseEntity<BudgetItemResult> updateItemQuantity(
             @PathVariable UUID itemId,
@@ -146,6 +162,8 @@ public class BudgetController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(operationId = "deleteItem", summary = "Remover item")
+    @ApiResponse(responseCode = "204", description = "Operação concluída sem conteúdo")
     @DeleteMapping("/items/{itemId}")
     public ResponseEntity<Void> deleteItem(
             @PathVariable UUID itemId
@@ -155,6 +173,7 @@ public class BudgetController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(operationId = "updateBdi", summary = "Alterar o percentual de BDI")
     @PatchMapping("/{budgetId}/bdi")
     public ResponseEntity<BudgetResult> updateBdi(
             @PathVariable UUID budgetId,
@@ -172,6 +191,7 @@ public class BudgetController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(operationId = "completeBudget", summary = "Concluir orçamento")
     @PatchMapping("/{budgetId}/complete")
     public ResponseEntity<BudgetResult> completeBudget(
             @PathVariable UUID budgetId
@@ -181,6 +201,7 @@ public class BudgetController {
         return ResponseEntity.ok(result);
     }
 
+    @Operation(operationId = "reopenBudget", summary = "Reabrir orçamento")
     @PatchMapping("/{budgetId}/reopen")
     public ResponseEntity<BudgetResult> reopenBudget(
             @PathVariable UUID budgetId

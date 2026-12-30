@@ -7,6 +7,7 @@ import com.tomazbr9.buildprice.catalog.application.dto.import_sinapi.ImportedIte
 import com.tomazbr9.buildprice.catalog.application.dto.import_sinapi.SinapiImportData;
 import com.tomazbr9.buildprice.catalog.application.exception.InvalidSinapiImportDataException;
 import com.tomazbr9.buildprice.catalog.application.exception.SinapiTableVersionAlreadyExistsException;
+import com.tomazbr9.buildprice.catalog.application.exception.StateNotFoundException;
 import com.tomazbr9.buildprice.catalog.application.port.out.*;
 import com.tomazbr9.buildprice.catalog.application.usecase.ImportSinapiUseCaseImpl;
 import com.tomazbr9.buildprice.catalog.domain.entity.*;
@@ -85,7 +86,7 @@ class ImportSinapiUseCaseImplTest {
                 .thenReturn(Optional.empty());
 
         assertThrows(
-                IllegalArgumentException.class,
+                StateNotFoundException.class,
                 () -> useCase.execute(command)
         );
 

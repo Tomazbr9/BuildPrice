@@ -10,6 +10,10 @@ import com.tomazbr9.buildprice.clients.application.port.in.ListClientsUseCase;
 import com.tomazbr9.buildprice.clients.application.port.in.UpdateClientUseCase;
 import com.tomazbr9.buildprice.clients.presentation.request.CreateClientRequest;
 import com.tomazbr9.buildprice.clients.presentation.request.UpdateClientRequest;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,6 +23,8 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+@Tag(name = "Clientes")
+@SecurityRequirement(name = "bearerAuth")
 @RestController
 @RequestMapping("/api/v1/clients")
 @RequiredArgsConstructor
@@ -30,6 +36,8 @@ public class ClientController {
     private final UpdateClientUseCase updateClientUseCase;
     private final DeleteClientUseCase deleteClientUseCase;
 
+    @Operation(operationId = "createClient", summary = "Cadastrar cliente")
+    @ApiResponse(responseCode = "201", description = "Criado com sucesso", useReturnTypeSchema = true)
     @PostMapping
     public ResponseEntity<ClientResult> create(
             @Valid @RequestBody CreateClientRequest request
@@ -54,6 +62,7 @@ public class ClientController {
                 .body(result);
     }
 
+    @Operation(operationId = "listClients", summary = "Listar meus clientes")
     @GetMapping
     public ResponseEntity<List<ClientResult>> list() {
 
@@ -62,6 +71,7 @@ public class ClientController {
         );
     }
 
+    @Operation(operationId = "getClientById", summary = "Consultar cliente")
     @GetMapping("/{clientId}")
     public ResponseEntity<ClientResult> getById(
             @PathVariable UUID clientId
@@ -72,6 +82,7 @@ public class ClientController {
         );
     }
 
+    @Operation(operationId = "updateClient", summary = "Atualizar cliente")
     @PutMapping("/{clientId}")
     public ResponseEntity<ClientResult> update(
             @PathVariable UUID clientId,
@@ -93,6 +104,8 @@ public class ClientController {
         );
     }
 
+    @Operation(operationId = "deleteClient", summary = "Excluir cliente")
+    @ApiResponse(responseCode = "204", description = "Operação concluída sem conteúdo")
     @DeleteMapping("/{clientId}")
     public ResponseEntity<Void> delete(
             @PathVariable UUID clientId
