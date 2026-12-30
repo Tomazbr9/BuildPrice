@@ -77,6 +77,54 @@ class BudgetControllerTest {
     @MockitoBean
     private GetBudgetStructureUseCase getBudgetStructureUseCase;
 
+    @MockitoBean
+    private ListBudgetsByProjectUseCase listBudgetsByProjectUseCase;
+
+    @Test
+    void shouldListBudgetsByProject() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        var budget = new BudgetResult(
+                UUID.randomUUID(), projectId, UUID.randomUUID(), BudgetStatus.DRAFT, BigDecimal.TEN
+        );
+        when(listBudgetsByProjectUseCase.execute(projectId)).thenReturn(List.of(budget));
+
+        mockMvc.perform(get("/api/v1/budgets").param("projectId", projectId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(budget.id().toString()))
+                .andExpect(jsonPath("$[0].projectId").value(projectId.toString()))
+                .andExpect(jsonPath("$[0].sinapiTableVersionId").value(budget.sinapiTableVersionId().toString()))
+                .andExpect(jsonPath("$[0].status").value("DRAFT"))
+                .andExpect(jsonPath("$[0].bdiPercentage").value(10));
+    }
+
+    @Test
+    void shouldReturnEmptyArrayForProjectWithoutBudgets() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        when(listBudgetsByProjectUseCase.execute(projectId)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/budgets").param("projectId", projectId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void shouldRequireValidProjectId() throws Exception {
+        mockMvc.perform(get("/api/v1/budgets")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/budgets").param("projectId", "invalid"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(listBudgetsByProjectUseCase);
+    }
+
+    @Test
+    void shouldReturnNotFoundForInaccessibleProject() throws Exception {
+        UUID projectId = UUID.randomUUID();
+        when(listBudgetsByProjectUseCase.execute(projectId)).thenThrow(new BudgetProjectNotFoundException());
+
+        mockMvc.perform(get("/api/v1/budgets").param("projectId", projectId.toString()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Projeto não encontrado"));
+    }
+
     @Test
     void shouldReturnBudgetStructure()
             throws Exception {

@@ -7,6 +7,7 @@ import com.tomazbr9.buildprice.budget.application.exception.SinapiTableVersionNo
 import com.tomazbr9.buildprice.budget.application.port.out.BudgetRepository;
 import com.tomazbr9.buildprice.budget.application.port.out.ProjectGateway;
 import com.tomazbr9.buildprice.budget.application.port.out.SinapiCatalogGateway;
+import com.tomazbr9.buildprice.budget.application.service.ProjectAccessService;
 import com.tomazbr9.buildprice.budget.domain.entity.Budget;
 import com.tomazbr9.buildprice.budget.domain.enums.BudgetStatus;
 import com.tomazbr9.buildprice.shared.security.CurrentUserProvider;
@@ -46,9 +47,8 @@ class CreateBudgetUseCaseImplTest {
     void setUp() {
         useCase = new CreateBudgetUseCaseImpl(
                 budgetRepository,
-                projectGateway,
-                sinapiCatalogGateway,
-                currentUserProvider
+                new ProjectAccessService(projectGateway, currentUserProvider),
+                sinapiCatalogGateway
         );
     }
 
