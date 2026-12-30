@@ -52,7 +52,7 @@ Para repetir pelo terminal com Newman instalado, execute `newman run docs/fronte
 
 **Resultado de referência** — 5 m² de pintura a R$ 10,00 mais 2 unidades de proteção a R$ 25,00 somam R$ 100,00. O BDI de 20% acrescenta R$ 20,00. A Curva ABC usa R$ 100,00 e o orçamento totaliza R$ 120,00.
 
-**Limitação da API** — ainda falta listar orçamentos por projeto. Mantenha o ID na URL para permitir recarregar a tela e salve um link direto para retomar o teste.
+**Retomar um orçamento** — quando a operação `listBudgetsByProject` estiver disponível no Swagger, use `GET /api/v1/budgets?projectId={projectId}` ao abrir o projeto. Para cada orçamento, exiba o status e o BDI. Use o campo `id` para abrir os detalhes. A resposta `200 []` indica que o usuário já pode criar o primeiro orçamento. Uma resposta `404` indica que o projeto não existe ou não está acessível à conta atual.
 
 ## 4. Validar no navegador
 
