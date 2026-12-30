@@ -1,4 +1,14 @@
-# BuildPrice
+<p align="center">
+  <img src="./docs/assets/logo.png" 
+       alt="BuildPrice Logo" 
+       width="280">
+</p>
+
+<h1 align="center">BuildPrice</h1>
+
+<p align="center">
+  Sistema de elaboração de orçamentos de obras com base na tabela SINAPI.
+</p>
 
 API para elaborar orçamentos de obras com composições e preços do **Sistema Nacional de Pesquisa de Custos e Índices da Construção Civil (SINAPI)**. O usuário organiza serviços por etapas, inclui cotações próprias, aplica BDI e gera um PDF para apresentar ao cliente. A Curva ABC mostra quais itens mais pesam no custo da obra.
 
