@@ -2,6 +2,8 @@
 
 Backend para orçamentos de obras com preços SINAPI. O contrato OpenAPI é gerado a partir dos controllers.
 
+[Guia do frontend, dados de demonstração e coleção Postman](docs/frontend/README.md)
+
 ## Executar localmente
 
 Use JDK 21 e Docker com Compose. Na raiz do repositório, execute

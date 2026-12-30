@@ -1,0 +1,658 @@
+{
+  "info": {
+    "name": "BuildPrice • Integração local",
+    "description": "Execute a coleção inteira em ordem no Runner após carregar demo.sql. Cada execução cria uma conta e um orçamento no banco local. As credenciais ficam no escopo da execução.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "frontendOrigin",
+      "value": "http://localhost:5173"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Preflight do frontend",
+      "request": {
+        "method": "OPTIONS",
+        "url": "{{baseUrl}}/api/v1/projects",
+        "header": [
+          {
+            "key": "Origin",
+            "value": "{{frontendOrigin}}"
+          },
+          {
+            "key": "Access-Control-Request-Method",
+            "value": "POST"
+          },
+          {
+            "key": "Access-Control-Request-Headers",
+            "value": "authorization,content-type"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Preflight do frontend\", () => {",
+              "  pm.expect(pm.response.headers.get(\"Access-Control-Allow-Origin\")).to.equal(pm.variables.get(\"frontendOrigin\"));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bloquear acesso sem JWT",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/projects",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cadastrar conta de teste",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/users/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Teste Frontend\",\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const uid = pm.variables.replaceIn(\"{{$guid}}\");",
+              "pm.variables.set(\"demoEmail\", \"demo-\" + uid + \"@example.com\");",
+              "pm.variables.set(\"demoPassword\", pm.variables.replaceIn(\"{{$guid}}\") + \"Ab9!\");"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Entrar",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Entrar\", () => {",
+              "  const data = pm.response.json();",
+              "  for (const key of [\"accessToken\", \"refreshToken\"]) {",
+              "    pm.expect(data[key]).to.be.a(\"string\").and.not.empty;",
+              "    pm.variables.set(key, data[key]);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Renovar os tokens",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/refresh",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Renovar os tokens\", () => {",
+              "  pm.expect(pm.response.json().refreshToken).not.to.equal(pm.variables.get(\"refreshToken\"));",
+              "  const data = pm.response.json();",
+              "  for (const key of [\"accessToken\", \"refreshToken\"]) {",
+              "    pm.expect(data[key]).to.be.a(\"string\").and.not.empty;",
+              "    pm.variables.set(key, data[key]);",
+              "  }",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Selecionar versão de demonstração",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/catalog/versions?state=SP&referenceMonth=2000-01",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Selecionar versão de demonstração\", () => {",
+              "  const version = pm.response.json().find(v => v.id === \"badd0000-0000-4000-8000-000000000001\");",
+              "  pm.expect(version, \"Execute demo.sql no banco local\").to.exist;",
+              "  pm.variables.set(\"versionId\", version.id);",
+              "  pm.variables.set(\"stateId\", version.stateId);",
+              "  pm.variables.set(\"regime\", version.taxReliefRegime);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cadastrar cliente",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/clients",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Cliente de demonstração\",\n  \"email\": \"cliente@example.com\",\n  \"phone\": \"11999990000\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Cadastrar cliente\", () => {",
+              "  const id = pm.response.json().id;",
+              "  pm.expect(id).to.be.a(\"string\");",
+              "  pm.variables.set(\"clientId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Criar projeto",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/projects",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"clientId\": \"{{clientId}}\",\n  \"stateId\": \"{{stateId}}\",\n  \"name\": \"Pintura de teste\",\n  \"taxReliefRegime\": \"{{regime}}\",\n  \"bdiPercentage\": 20\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Criar projeto\", () => {",
+              "  const id = pm.response.json().id;",
+              "  pm.expect(id).to.be.a(\"string\");",
+              "  pm.variables.set(\"projectId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Buscar composição",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/catalog/compositions?versionId={{versionId}}&query=pintura&page=0&size=20",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Buscar composição\", () => {",
+              "  const item = pm.response.json().content.find(c => c.code === \"900002\");",
+              "  pm.expect(item.unitCost).to.equal(10);",
+              "  pm.variables.set(\"compositionId\", item.id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Criar orçamento",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/budgets",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"projectId\": \"{{projectId}}\",\n  \"sinapiTableVersionId\": \"{{versionId}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Criar orçamento\", () => {",
+              "  const id = pm.response.json().id;",
+              "  pm.expect(id).to.be.a(\"string\");",
+              "  pm.variables.set(\"budgetId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Criar etapa",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/budgets/{{budgetId}}/groups",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Pintura\",\n  \"sortOrder\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Criar etapa\", () => {",
+              "  const id = pm.response.json().id;",
+              "  pm.expect(id).to.be.a(\"string\");",
+              "  pm.variables.set(\"groupId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Adicionar composição",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/budgets/groups/{{groupId}}/items/sinapi",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"compositionId\": \"{{compositionId}}\",\n  \"quantity\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Adicionar item manual",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/budgets/groups/{{groupId}}/items/manual",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"Proteção do piso\",\n  \"unit\": \"UN\",\n  \"unitPrice\": 25,\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Adicionar item manual\", () => {",
+              "  const id = pm.response.json().id;",
+              "  pm.expect(id).to.be.a(\"string\");",
+              "  pm.variables.set(\"itemId\", id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Atualizar quantidade",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/budgets/items/{{itemId}}/quantity",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Conferir totais",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/budgets/{{budgetId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Conferir totais\", () => {",
+              "  const data = pm.response.json();",
+              "  pm.expect(data.directCost).to.equal(100);",
+              "  pm.expect(data.bdiValue).to.equal(20);",
+              "  pm.expect(data.finalPrice).to.equal(120);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Concluir orçamento",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/budgets/{{budgetId}}/complete",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Concluir orçamento\", () => {",
+              "  pm.expect(pm.response.json().status).to.equal(\"COMPLETED\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar Curva ABC",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/budgets/{{budgetId}}/abc-curve",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Consultar Curva ABC\", () => {",
+              "  pm.expect(pm.response.json().totalDirectCost).to.equal(100);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Exportar PDF",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/reports/budgets/{{budgetId}}/export/pdf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Exportar PDF\", () => {",
+              "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/pdf\");",
+              "  pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\".pdf\");",
+              "  pm.expect(pm.response.text().slice(0, 5)).to.equal(\"%PDF-\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Encerrar sessão",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
