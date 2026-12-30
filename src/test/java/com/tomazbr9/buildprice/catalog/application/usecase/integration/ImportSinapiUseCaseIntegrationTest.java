@@ -80,13 +80,7 @@ class ImportSinapiUseCaseIntegrationTest {
     void shouldImportRealSinapiFileIntoDatabase()
             throws Exception {
 
-        State state =
-                stateRepository.save(
-                        State.create(
-                                "MA",
-                                "Maranhão"
-                        )
-                );
+        State state = stateRepository.findByStateAbbreviation("MA").orElseThrow();
 
         try (InputStream file =
                      getClass()

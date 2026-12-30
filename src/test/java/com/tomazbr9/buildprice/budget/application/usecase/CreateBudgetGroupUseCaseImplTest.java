@@ -5,11 +5,11 @@ import com.tomazbr9.buildprice.budget.application.dto.BudgetGroupResult;
 import com.tomazbr9.buildprice.budget.application.exception.BudgetNotFoundException;
 import com.tomazbr9.buildprice.budget.application.exception.InvalidParentBudgetGroupException;
 import com.tomazbr9.buildprice.budget.application.port.out.BudgetGroupRepository;
-import com.tomazbr9.buildprice.budget.application.port.out.BudgetRepository;
 import com.tomazbr9.buildprice.budget.application.service.BudgetAccessService;
 import com.tomazbr9.buildprice.budget.domain.entity.Budget;
 import com.tomazbr9.buildprice.budget.domain.entity.BudgetGroup;
 import com.tomazbr9.buildprice.budget.domain.enums.BudgetStatus;
+import com.tomazbr9.buildprice.budget.domain.exception.BudgetNotEditableException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,17 +34,13 @@ class CreateBudgetGroupUseCaseImplTest {
     @Mock
     private BudgetAccessService budgetAccessService;
 
-    @Mock
-    private BudgetRepository budgetRepository;
-
     private CreateBudgetGroupUseCaseImpl useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new CreateBudgetGroupUseCaseImpl(
                 budgetGroupRepository,
-                budgetAccessService,
-                budgetRepository
+                budgetAccessService
         );
     }
 
@@ -185,6 +181,21 @@ class CreateBudgetGroupUseCaseImplTest {
                 1,
                 result.sortOrder()
         );
+    }
+
+    @Test
+    void shouldRejectGroupCreationForCompletedBudget() {
+        UUID budgetId = UUID.randomUUID();
+        Budget budget = Budget.restore(
+                budgetId, UUID.randomUUID(), UUID.randomUUID(),
+                BudgetStatus.COMPLETED, BigDecimal.ZERO
+        );
+        when(budgetAccessService.getBudgetForCurrentUser(budgetId)).thenReturn(budget);
+
+        var command = new CreateBudgetGroupCommand(budgetId, null, "Fundação", 0);
+
+        assertThrows(BudgetNotEditableException.class, () -> useCase.execute(command));
+        verifyNoInteractions(budgetGroupRepository);
     }
 
     @Test

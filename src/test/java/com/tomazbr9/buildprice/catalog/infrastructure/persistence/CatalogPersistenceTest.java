@@ -65,17 +65,11 @@ class CatalogPersistenceTest {
     @Test
     void shouldPersistCompleteCatalogStructure() {
 
-        State state = State.create(
-                "SP",
-                "São Paulo"
-        );
-
-        State savedState =
-                stateRepository.save(state);
+        State state = stateRepository.findByStateAbbreviation("SP").orElseThrow();
 
         SinapiTableVersion version =
                 SinapiTableVersion.create(
-                        savedState.getId(),
+                        state.getId(),
                         YearMonth.of(2026, 9),
                         TaxReliefRegime.NOT_EXEMPTED,
                         LocalDate.of(2026, 9, 10)
@@ -143,7 +137,7 @@ class CatalogPersistenceTest {
         entityManager.flush();
         entityManager.clear();
 
-        assertNotNull(savedState.getId());
+        assertNotNull(state.getId());
         assertNotNull(savedVersion.getId());
         assertNotNull(savedComposition.getId());
         assertNotNull(savedChildComposition.getId());
@@ -266,13 +260,7 @@ class CatalogPersistenceTest {
     @Test
     void shouldDetectExistingSinapiTableVersion() {
 
-        State state =
-                stateRepository.save(
-                        State.create(
-                                "MA",
-                                "Maranhão"
-                        )
-                );
+        State state = stateRepository.findByStateAbbreviation("MA").orElseThrow();
 
         SinapiTableVersion version =
                 SinapiTableVersion.create(
@@ -300,13 +288,7 @@ class CatalogPersistenceTest {
     @Test
     void shouldReturnFalseWhenSinapiTableVersionDoesNotExist() {
 
-        State state =
-                stateRepository.save(
-                        State.create(
-                                "RJ",
-                                "Rio de Janeiro"
-                        )
-                );
+        State state = stateRepository.findByStateAbbreviation("RJ").orElseThrow();
 
         boolean exists =
                 sinapiTableVersionRepository
